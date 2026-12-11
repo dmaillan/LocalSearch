@@ -1,0 +1,16 @@
+{
+  "name": "LocalSearch",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-20-bookworm",
+  "forwardPorts": [
+    3000
+  ],
+  "portsAttributes": {
+    "3000": {
+      "label": "LocalSearch",
+      "onAutoForward": "openBrowser",
+      "visibility": "private"
+    }
+  },
+  "postCreateCommand": "npm install",
+  "postStartCommand": "bash -lc 'export LOCALSEARCH_PASSWORD=\"$(cat /workspaces/.localsearch-dev-password 2>/dev/null || echo local-dev-only)\"; export SESSION_SECRET=\"$(cat /workspaces/.localsearch-dev-secret 2>/dev/null || echo local-dev-secret-change-me)\"; nohup npm start > /tmp/localsearch.log 2>&1 &'"
+}
