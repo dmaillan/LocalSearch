@@ -1,0 +1,15 @@
+{
+  "name": "localsearch",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private remote browser prototype",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "4.21.2",
+    "express-session": "1.18.1",
+    "playwright": "1.56.1"
+  }
+}
