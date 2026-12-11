@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LocalSearch</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10131a;color:#eef2f8;font:15px system-ui, sans-serif}header{padding:18px 22px;background:#191e29;border-bottom:1px solid #30394a;display:flex;align-items:center;gap:14px}h1{font-size:20px;margin:0}main{max-width:1200px;margin:28px auto;padding:0 18px}.bar{display:flex;gap:8px;margin-bottom:12px}input{min-width:0;flex:1;background:#202838;border:1px solid #46536a;border-radius:9px;color:white;padding:12px}button{background:#526de5;color:white;border:0;border-radius:9px;padding:10px 14px;cursor:pointer}button.secondary{background:#303a4d}#screen{width:100%;display:block;border:1px solid #39465b;border-radius:10px;background:#090b10;min-height:250px;object-fit:contain;cursor:crosshair}#status{color:#aab6c9;min-height:24px;margin:8px 0}.login{max-width:420px;margin:12vh auto;padding:26px;background:#191e29;border:1px solid #30394a;border-radius:14px}.login input{width:100%;margin:12px 0}.hidden{display:none}.tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+</style></head>
+<body>
+<header><h1>🌐 LocalSearch</h1><span>Votre navigateur distant</span></header>
+<main>
+<section id="login" class="login"><h2>Connexion</h2><p>Entre le mot de passe du navigateur.</p><input id="password" type="password" placeholder="Mot de passe"><button id="loginBtn">Se connecter</button><div id="loginError"></div></section>
+<section id="browser" class="hidden">
+<div class="bar"><button class="secondary" id="back">←</button><button class="secondary" id="forward">→</button><button class="secondary" id="reload">↻</button><input id="url" placeholder="https://example.com"><button id="go">Aller</button></div>
+<div class="tools"><button class="secondary" id="logout">Déconnexion</button><span>Cliquer dans la page, faire défiler ou saisir du texte.</span></div>
+<div id="status">Prêt.</div><img id="screen" alt="Capture de la page web distante">
+</section></main>
+<script>
+const $=id=>document.getElementById(id);let authenticated=false;
+async function api(path,body){const r=await fetch(path,{method:body===undefined?"GET":"POST",headers:{"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error||"Erreur");return d}
+function showBrowser(d){$("login").classList.add("hidden");$("browser").classList.remove("hidden");if(d.url)$("url").value=d.url;if(d.image)$("screen").src=d.image;$("status").textContent=d.title||d.url||"Prêt."}
+async function run(action,extra={}){try{const d=await api("/api/action",{action,...extra});showBrowser(d)}catch(e){$("status").textContent=e.message}}
+$("loginBtn").onclick=async()=>{try{await api("/api/login",{password:$("password").value});authenticated=true;$("loginError").textContent="";$("login").classList.add("hidden");$("browser").classList.remove("hidden");$("status").textContent="Connecté. Saisis une adresse web."}catch(e){$("loginError").textContent=e.message}};
+$("go").onclick=async()=>{try{const d=await api("/api/navigate",{url:$("url").value});showBrowser(d)}catch(e){$("status").textContent=e.message}};
+$("url").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+$("back").onclick=()=>run("back");$("forward").onclick=()=>run("forward");$("reload").onclick=()=>run("reload");
+$("logout").onclick=async()=>{try{await api("/api/logout",{});location.reload()}catch(e){$("status").textContent=e.message}};
+$("screen").addEventListener("click",e=>{const r=e.target.getBoundingClientRect();run("click",{x:(e.clientX-r.left)*$("screen").naturalWidth/r.width,y:(e.clientY-r.top)*$("screen").naturalHeight/r.height})});
+$("screen").addEventListener("wheel",e=>{e.preventDefault();run("scroll",{deltaY:e.deltaY})},{passive:false});
+document.addEventListener("keydown",e=>{if($("browser").classList.contains("hidden")||document.activeElement===$("url")||document.activeElement===$("password"))return;if(e.key.length===1&&!e.ctrlKey&&!e.metaKey)run("type",{text:e.key});else if(["Enter","Tab","Escape","Backspace","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","PageUp","PageDown","Home","End"].includes(e.key)){e.preventDefault();run("key",{key:e.key})}});
+(async()=>{try{const d=await api("/api/status");if(d.authenticated){$("login").classList.add("hidden");$("browser").classList.remove("hidden");try{showBrowser(await api("/api/screen"))}catch{}}}catch{}})();
+</script></body></html>
